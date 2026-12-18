@@ -122,7 +122,7 @@ describe("/contests", () => {
     assert.equal(includedRow.find("td").last().text().trim(), "1");
   });
 
-  it("calculates penalties, minimum scores, and leaderboard order", async () => {
+  it("calculates legacy penalties, legacy minimum scores, and legacy leaderboard order", async () => {
     const start = new Date(Date.now() - 60 * 60_000);
     const end = new Date(Date.now() + 60 * 60_000);
     const problemOne = await createTestProblem({
