@@ -1,9 +1,11 @@
 import express from "express";
 import mongoSanitize from "express-mongo-sanitize";
+
 import { Contest, PopulatedContestInterface } from "../models/Contest";
-import { Submission, PopulatedSubmissionInterface } from "../models/Submission";
 import { Problem, ProblemInterface } from "../models/Problem";
+import { PopulatedSubmissionInterface, Submission } from "../models/Submission";
 import { UserInterface } from "../models/User";
+
 const router = express.Router();
 
 type LeaderboardsScore = {
@@ -87,7 +89,9 @@ async function getContestScores(contest: ExtendedPopulatedContestInterface) {
  * Gets all submissions to contest problems within time period.
  * @param contest
  */
-async function getContestSubmissions(contest: ExtendedPopulatedContestInterface) {
+async function getContestSubmissions(
+  contest: ExtendedPopulatedContestInterface
+) {
   const problems = contest.problems.map((entry) => entry.problem._id);
   const submissions = await Submission.find({
     $and: [
@@ -102,12 +106,9 @@ async function getContestSubmissions(contest: ExtendedPopulatedContestInterface)
   }).populate<{ user: UserInterface; problem: ProblemInterface }>([
     {
       path: "user",
-      select: "username",
+      select: "username"
     },
-    {
-      path: "problem",
-      select: "problemID"
-    }
+    { path: "problem", select: "problemID" }
   ]);
   return submissions;
 }
@@ -127,6 +128,8 @@ function formatScores(
     };
   } = {};
   submissions.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+  // calculate initial penalties
   for (const submission of submissions) {
     // add keys to new users
     if (!penalties[submission.user.username]) {
@@ -142,19 +145,26 @@ function formatScores(
     }
 
     // skip users who already found solutions
-    if (penalties[submission.user.username][submission.problem.problemID].solved) {
+    if (
+      penalties[submission.user.username][submission.problem.problemID].solved
+    ) {
       continue;
     }
 
     if (submission.verdict === "correct answer") {
-      penalties[submission.user.username][submission.problem.problemID].solved = true;
-      penalties[submission.user.username][submission.problem.problemID].timeTaken =
+      penalties[submission.user.username][submission.problem.problemID].solved =
+        true;
+      penalties[submission.user.username][
+        submission.problem.problemID
+      ].timeTaken =
         submission.timestamp.getTime() - contest.startDateAndTime.getTime();
     } else if (submission.verdict === "wrong answer") {
-      penalties[submission.user.username][submission.problem.problemID].wrongAnswers++;
+      penalties[submission.user.username][submission.problem.problemID]
+        .wrongAnswers++;
     }
   }
 
+  // calculate final scores
   for (const username of Object.keys(penalties)) {
     // add keys again
     if (!scores[username]) {
@@ -184,22 +194,38 @@ function formatScores(
         continue;
       }
 
+      // get problem scoring 
+      const maximumPoints = problem.maximumPoints;
+      const minimumPoints =
+        problem.minimumPoints ?? contest.rules.minimumPointsPerProblem ?? 0;
+      const interval =
+        problem.pointsLostPer.interval ??
+        contest.rules.pointsLostPer.interval ??
+        Infinity;
+      const intervalAmount =
+        problem.pointsLostPer.intervalAmount ??
+        contest.rules.pointsLostPer.intervalAmount ??
+        0;
+      const wrongAnswers =
+        problem.pointsLostPer.wrongAnswers ??
+        contest.rules.pointsLostPer.wrongAnswers ??
+        Infinity;
+      const wrongAnswersAmount =
+        problem.pointsLostPer.wrongAnswersAmount ??
+        contest.rules.pointsLostPer.wrongAnswersAmount ??
+        0;
+
       const lostFromTime = Math.round(
-        Math.floor(
-          penalty.timeTaken / (contest.rules.pointsLostPer.interval || Infinity)
-        ) * contest.rules.pointsLostPer.intervalAmount
+        Math.floor(penalty.timeTaken / interval) * intervalAmount
       );
       const lostFromWrongAnswers = Math.round(
-        Math.floor(
-          penalty.wrongAnswers /
-            (contest.rules.pointsLostPer.wrongAnswers || Infinity)
-        ) * contest.rules.pointsLostPer.wrongAnswersAmount
+        Math.floor(penalty.wrongAnswers / wrongAnswers) * wrongAnswersAmount
       );
 
       const score = penalty.solved
         ? Math.max(
-            contest.rules.minimumPointsPerProblem,
-            problem.maximumPoints - lostFromTime - lostFromWrongAnswers
+            minimumPoints,
+            maximumPoints - lostFromTime - lostFromWrongAnswers
           )
         : 0;
 
