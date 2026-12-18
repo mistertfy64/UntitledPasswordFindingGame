@@ -6,11 +6,7 @@ import request from "supertest";
 import { createWebServer } from "../../../src/server";
 import { Contest } from "../../../src/server/models/Contest";
 import { Submission } from "../../../src/server/models/Submission";
-import {
-  createTestProblem,
-  createTestUser,
-  logIn
-} from "../helpers";
+import { createTestProblem, createTestUser, logIn } from "../helpers";
 
 describe("/contests", () => {
   let databaseConnection: mongoose.Mongoose;
@@ -28,7 +24,9 @@ describe("/contests", () => {
   });
 
   it("renders the empty contest state", async () => {
-    const response = await request(createWebServer()).get("/contests").expect(200);
+    const response = await request(createWebServer())
+      .get("/contests")
+      .expect(200);
 
     assert.match(response.text, /No contests have been held yet/);
   });
@@ -43,7 +41,9 @@ describe("/contests", () => {
       end
     });
 
-    const response = await request(createWebServer()).get("/contests").expect(200);
+    const response = await request(createWebServer())
+      .get("/contests")
+      .expect(200);
 
     assert.match(response.text, /winter-contest/);
     assert.match(response.text, /Winter Contest/);
@@ -133,14 +133,14 @@ describe("/contests", () => {
       problemID: "problem-two",
       problemNumber: 2
     });
-    const otherProblem = await createTestProblem({ problemID: "other-problem" });
+    const otherProblem = await createTestProblem({
+      problemID: "other-problem"
+    });
     const users = new Map(
       await Promise.all(
         ["alice", "bob", "charlie", "outsider", "too-early", "too-late"].map(
-          async (username) => [
-            username,
-            (await createTestUser({ username }))._id
-          ] as const
+          async (username) =>
+            [username, (await createTestUser({ username }))._id] as const
         )
       )
     );
@@ -270,6 +270,176 @@ describe("/contests", () => {
     assert.match(response.text, /No submissions have been made yet/);
     assert.doesNotMatch(response.text, /late-user/);
   });
+
+  it("calculates new penalties, new minimum scores, and new leaderboard order", async () => {
+    const start = new Date(Date.now() - 60 * 60_000);
+    const end = new Date(Date.now() + 60 * 60_000);
+    const problemOne = await createTestProblem({
+      problemID: "problem-one",
+      problemNumber: 1
+    });
+    const problemTwo = await createTestProblem({
+      problemID: "problem-two",
+      problemNumber: 2
+    });
+    const otherProblem = await createTestProblem({
+      problemID: "other-problem"
+    });
+    const users = new Map(
+      await Promise.all(
+        [
+          "alice",
+          "bob",
+          "charlie",
+          "outsider",
+          "too-early",
+          "too-late",
+          "kevin"
+        ].map(
+          async (username) =>
+            [username, (await createTestUser({ username }))._id] as const
+        )
+      )
+    );
+    await createContest({
+      start,
+      end,
+      problems: [
+        {
+          problem: problemOne._id,
+          maximumPoints: 100,
+          pointsLostPer: {
+            interval: 2 * 60_000,
+            intervalAmount: 1,
+            wrongAnswers: 1,
+            wrongAnswersAmount: 36
+          },
+          minimumPoints: 30
+        },
+        {
+          problem: problemTwo._id,
+          maximumPoints: 60
+        }
+      ],
+      rules: {
+        pointsLostPer: {
+          interval: 10 * 60_000,
+          intervalAmount: 10,
+          wrongAnswers: 1,
+          wrongAnswersAmount: 5
+        },
+        minimumPointsPerProblem: 20
+      }
+    });
+    await Submission.create([
+      contestSubmission(
+        users.get("alice")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 5)
+      ),
+      contestSubmission(
+        users.get("alice")!,
+        problemOne._id,
+        "correct answer",
+        at(start, 25)
+      ),
+      contestSubmission(
+        users.get("alice")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 30)
+      ),
+      contestSubmission(
+        users.get("bob")!,
+        problemOne._id,
+        "correct answer",
+        at(start, 55)
+      ),
+      contestSubmission(
+        users.get("bob")!,
+        problemTwo._id,
+        "correct answer",
+        at(start, 59)
+      ),
+      contestSubmission(
+        users.get("charlie")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 10)
+      ),
+      contestSubmission(
+        users.get("outsider")!,
+        otherProblem._id,
+        "correct answer",
+        at(start, 5)
+      ),
+      contestSubmission(
+        users.get("too-early")!,
+        problemOne._id,
+        "correct answer",
+        new Date(start.getTime() - 1)
+      ),
+      contestSubmission(
+        users.get("too-late")!,
+        problemOne._id,
+        "correct answer",
+        new Date(end.getTime() + 1)
+      ),
+      contestSubmission(
+        users.get("kevin")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 5)
+      ),
+      contestSubmission(
+        users.get("kevin")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 15)
+      ),
+      contestSubmission(
+        users.get("kevin")!,
+        problemOne._id,
+        "wrong answer",
+        at(start, 25)
+      ),
+      contestSubmission(
+        users.get("kevin")!,
+        problemOne._id,
+        "correct answer",
+        at(start, 26)
+      )
+    ]);
+
+    const response = await request(createWebServer())
+      .get("/contests/test-contest")
+      .expect(200);
+    const $ = cheerio.load(response.text);
+    const rows = $("#contest-leaderboards tr").slice(1);
+
+    assert.equal(rows.eq(0).find("td").eq(1).text().trim(), "bob");
+    assert.equal(rows.eq(0).find("td").eq(2).text().trim(), "93");
+    assert.equal(rows.eq(0).find("td").eq(3).text().trim(), "73");
+    assert.equal(rows.eq(0).find("td").eq(4).text().trim(), "20");
+
+    assert.equal(rows.eq(1).find("td").eq(1).text().trim(), "alice");
+    assert.equal(rows.eq(1).find("td").eq(2).text().trim(), "52");
+    assert.equal(rows.eq(1).find("td").eq(3).text().trim(), "52");
+    assert.match(
+      rows.eq(1).find("td").eq(3).find("span").attr("title") ?? "",
+      /1500000 milliseconds and 1 wrong answer/
+    );
+
+    assert.equal(rows.eq(2).find("td").eq(1).text().trim(), "kevin");
+    assert.equal(rows.eq(2).find("td").eq(2).text().trim(), "30");
+    assert.equal(rows.eq(2).find("td").eq(3).text().trim(), "30");
+    
+    assert.equal(rows.eq(3).find("td").eq(1).text().trim(), "charlie");
+    assert.equal(rows.eq(3).find("td").eq(2).text().trim(), "0");
+    assert.equal(rows.eq(3).find("td").eq(3).text().trim(), "-1");
+    assert.doesNotMatch(response.text, /outsider|too-early|too-late/);
+  });
 });
 
 type ContestOptions = {
@@ -277,7 +447,17 @@ type ContestOptions = {
   contestName?: string;
   start?: Date;
   end?: Date;
-  problems?: Array<{ problem: mongoose.Types.ObjectId; maximumPoints: number }>;
+  problems?: Array<{
+    problem: mongoose.Types.ObjectId;
+    maximumPoints: number;
+    pointsLostPer?: {
+      interval: number;
+      intervalAmount: number;
+      wrongAnswers: number;
+      wrongAnswersAmount: number;
+    };
+    minimumPoints?: number;
+  }>;
   rules?: {
     pointsLostPer: {
       interval: number;
