@@ -96,7 +96,6 @@ function createWebServer() {
     next: NextFunction
   ) {
     const csrfToken = generateCsrfToken(request, response);
-    console.log("gen",csrfToken);
     request.generatedCSRFToken = csrfToken;
     next();
   };
