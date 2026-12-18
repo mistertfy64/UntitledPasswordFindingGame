@@ -5,7 +5,7 @@ import { ProblemInterface } from "./Problem";
 interface ContestProblemInterface {
   problem: Types.ObjectId;
   maximumPoints: number;
-  overridenPointsLostPer: {
+  pointsLostPer: {
     interval: number; // milliseconds
     intervalAmount: number;
     wrongAnswers: number;
@@ -17,7 +17,7 @@ interface ContestProblemInterface {
 interface PopulatedContestProblemInterface {
   problem: ProblemInterface & { _id: Types.ObjectId };
   maximumPoints: number;
-  overridenPointsLostPer: {
+  pointsLostPer: {
     interval: number; // milliseconds
     intervalAmount: number;
     wrongAnswers: number;
@@ -74,7 +74,7 @@ const contestProblemSchema = new Schema<ContestProblemInterface>(
       required: true
     },
     maximumPoints: { type: Number, required: true },
-    overridenPointsLostPer: {
+    pointsLostPer: {
       interval: Number, // milliseconds
       intervalAmount: Number,
       wrongAnswers: Number,
