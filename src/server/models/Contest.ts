@@ -5,11 +5,23 @@ import { ProblemInterface } from "./Problem";
 interface ContestProblemInterface {
   problem: Types.ObjectId;
   maximumPoints: number;
+  overridenPointsLostPer: {
+    interval: number; // milliseconds
+    intervalAmount: number;
+    wrongAnswers: number;
+    wrongAnswersAmount: number;
+  };
 }
 
 interface PopulatedContestProblemInterface {
   problem: ProblemInterface & { _id: Types.ObjectId };
   maximumPoints: number;
+  overridenPointsLostPer: {
+    interval: number; // milliseconds
+    intervalAmount: number;
+    wrongAnswers: number;
+    wrongAnswersAmount: number;
+  };
 }
 
 interface ContestInterface {
@@ -59,7 +71,13 @@ const contestProblemSchema = new Schema<ContestProblemInterface>(
       ref: "Problem",
       required: true
     },
-    maximumPoints: { type: Number, required: true }
+    maximumPoints: { type: Number, required: true },
+    overridenPointsLostPer: {
+      interval: Number, // milliseconds
+      intervalAmount: Number,
+      wrongAnswers: Number,
+      wrongAnswersAmount: Number
+    }
   },
   { _id: false }
 );
