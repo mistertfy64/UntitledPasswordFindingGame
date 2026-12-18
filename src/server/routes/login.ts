@@ -17,6 +17,7 @@ router.get("/login", async (request: express.Request, response) => {
       sessionID: request.sessionID
     });
   }
+  response.redirect("/");
 });
 
 router.post("/login", async (request: express.Request, response) => {
