@@ -11,6 +11,7 @@ interface ContestProblemInterface {
     wrongAnswers: number;
     wrongAnswersAmount: number;
   };
+  minimumPoints: number;
 }
 
 interface PopulatedContestProblemInterface {
@@ -22,6 +23,7 @@ interface PopulatedContestProblemInterface {
     wrongAnswers: number;
     wrongAnswersAmount: number;
   };
+  minimumPoints: number;
 }
 
 interface ContestInterface {
@@ -77,7 +79,8 @@ const contestProblemSchema = new Schema<ContestProblemInterface>(
       intervalAmount: Number,
       wrongAnswers: Number,
       wrongAnswersAmount: Number
-    }
+    },
+    minimumPoints: { type: Number }
   },
   { _id: false }
 );
