@@ -96,6 +96,7 @@ function createWebServer() {
     next: NextFunction
   ) {
     const csrfToken = generateCsrfToken(request, response);
+    console.log("gen",csrfToken);
     request.generatedCSRFToken = csrfToken;
     next();
   };
@@ -132,6 +133,7 @@ function createWebServer() {
 
   const app = express();
   const cookieParser = require("cookie-parser");
+
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -171,7 +173,6 @@ function createWebServer() {
   app.use(limiter);
   app.use(mongoSanitize());
   app.use(errorHandling);
-  app.use(favicon(path.join(__dirname, "public", "assets", "favicon.png")));
 
   const directories = ["administrator-dashboard"];
 
