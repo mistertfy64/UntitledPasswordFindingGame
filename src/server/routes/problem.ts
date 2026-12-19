@@ -143,8 +143,37 @@ router.post(
     // create submission object
     const submission = createSubmissionObject(problem, answer, user, timestamp);
 
-    if (problem.correctPassword !== answer) {
-      // wrong answer
+    const correctness = getAnswerCorrectness(answer, problem);
+
+    if (correctness === "correct answer") {
+      await handleCorrectAnswer(submission, user, problemID);
+      log.info(`[AC] ${username} answered ${answer} to problem ${problemID}.`);
+      response.render("pages/correct-answer", {
+        answer: answer,
+        number: problem.problemNumber,
+        problemID: problemID,
+        authentication: request.authentication,
+        csrfToken: request.generatedCSRFToken,
+        sessionID: request.sessionID
+      });
+    } else if (correctness === "partially correct answer") {
+      await handlePartiallyCorrectAnswer(submission);
+      log.info(`[PA] ${username} answered ${answer} to problem ${problemID}.`);
+
+      // woah!
+      const message = problem.partiallyCorrectPasswords.find((e) => e.password === answer)?.message ?? "";
+
+      response.render("pages/partially-correct-answer", {
+        answer: answer,
+        number: problem.problemNumber,
+        problemID: request.params.problemID,
+        authentication: request.authentication,
+        csrfToken: request.generatedCSRFToken,
+        sessionID: request.sessionID,
+        message: message
+      });
+      return;
+    } else {
       await handleWrongAnswer(submission);
       log.info(`[WA] ${username} answered ${answer} to problem ${problemID}.`);
       response.render("pages/wrong-answer", {
@@ -157,18 +186,6 @@ router.post(
       });
       return;
     }
-
-    // correct answer + passed all checks
-    log.info(`[AC] ${username} answered ${answer} to problem ${problemID}.`);
-    await handleCorrectAnswer(submission, user, problemID);
-    response.render("pages/correct-answer", {
-      answer: answer,
-      number: problem.problemNumber,
-      problemID: problemID,
-      authentication: request.authentication,
-      csrfToken: request.generatedCSRFToken,
-      sessionID: request.sessionID
-    });
   }
 );
 
@@ -219,7 +236,35 @@ router.post(
       return;
     }
 
-    if (problem.correctPassword !== answer) {
+    const correctness = getAnswerCorrectness(answer, problem);
+
+    if (correctness === "correct answer") {
+      log.info(`[AC] A guest answered ${answer} to problem ${problemID}.`);
+      response.render("pages/correct-answer", {
+        answer: answer,
+        number: problem.problemNumber,
+        problemID: problemID,
+        authentication: request.authentication,
+        csrfToken: request.generatedCSRFToken,
+        sessionID: request.sessionID
+      });
+      return;
+    } else if (correctness === "partially correct answer") {
+      log.info(`[PA] A guest answered ${answer} to problem ${problemID}.`);
+
+      // woah!
+      const message = problem.partiallyCorrectPasswords.find((e) => e.password === answer)?.message ?? "";
+
+      response.render("pages/partially-correct-answer", {
+        answer: answer,
+        number: problem.problemNumber,
+        problemID: request.params.problemID,
+        authentication: request.authentication,
+        csrfToken: request.generatedCSRFToken,
+        sessionID: request.sessionID
+      });
+      return;
+    } else {
       log.info(`[WA] A guest answered ${answer} to problem ${problemID}.`);
       response.render("pages/wrong-answer", {
         answer: answer,
@@ -231,17 +276,6 @@ router.post(
       });
       return;
     }
-
-    // correct answer + passed all checks
-    log.info(`[AC] A guest answered ${answer} to problem ${problemID}.`);
-    response.render("pages/correct-answer", {
-      answer: answer,
-      number: problem.problemNumber,
-      problemID: problemID,
-      authentication: request.authentication,
-      csrfToken: request.generatedCSRFToken,
-      sessionID: request.sessionID
-    });
   }
 );
 
@@ -253,14 +287,11 @@ function createSubmissionObject(
 ) {
   const submission = new Submission();
 
-  const correctAnswer = problem.correctPassword;
-
   submission.problem = problem._id;
   submission.user = user._id;
   submission.answer = answer;
   submission.timestamp = timestamp;
-  submission.verdict =
-    correctAnswer === answer ? "correct answer" : "wrong answer";
+  submission.verdict = getAnswerCorrectness(answer, problem);
 
   return submission;
 }
@@ -270,6 +301,24 @@ async function handleWrongAnswer(
 ) {
   // add submission
   submission.verdict = "wrong answer";
+  try {
+    submission.save();
+  } catch (error: unknown) {
+    log.error("Unable to save submission.");
+    if (error instanceof Error) {
+      log.error(error.stack);
+    } else {
+      log.error(error);
+    }
+  }
+  return;
+}
+
+async function handlePartiallyCorrectAnswer(
+  submission: HydratedDocument<SubmissionInterface>
+) {
+  // add submission
+  submission.verdict = "partially correct answer";
   try {
     submission.save();
   } catch (error: unknown) {
@@ -328,6 +377,24 @@ async function handleCorrectAnswer(
       log.error(error);
     }
   }
+}
+
+function getAnswerCorrectness(
+  answer: string,
+  problem: HydratedDocument<ProblemInterface>
+) {
+  if (problem.correctPassword === answer) {
+    return "correct answer";
+  }
+
+  const partiallyCorrectAnswers = problem.partiallyCorrectPasswords.map(
+    (entry) => entry.password
+  );
+  if (partiallyCorrectAnswers.includes(answer)) {
+    return "partially correct answer";
+  }
+
+  return "wrong answer";
 }
 
 export { router };
