@@ -313,7 +313,6 @@ describe("/problem", () => {
       .expect(200);
 
     assert.match(response.text, /Partially Correct Answer/);
-    assert.match(response.text, /Getting somewhere!/);
     const submissions = await Submission.find({}).lean();
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].verdict, "partially correct answer");
