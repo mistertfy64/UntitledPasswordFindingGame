@@ -4,7 +4,7 @@ import { User, UserInterface } from "./User";
 
 interface SubmissionInterface {
   answer: string;
-  verdict: "correct answer" | "wrong answer" | "ignored";
+  verdict: "correct answer" | "partially correct answer" | "wrong answer" | "ignored";
   timestamp: Date;
   problem: Types.ObjectId;
   user: Types.ObjectId;
