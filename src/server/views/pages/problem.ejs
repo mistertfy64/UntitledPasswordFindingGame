@@ -32,7 +32,15 @@
         <input type="submit">
       </form>
       <% } else { %>
-      Please log in to submit answers.
+      <form action="/problem/<%= problemID %>/guest-submission" method="POST">
+        <%- include("../partials/csrf.ejs",{sessionID:sessionID,csrfToken:csrfToken}) %>
+        <input type="text" name="password" placeholder="Password" autocomplete="off">
+        <input type="submit">
+      </form>
+      Because you are not logged in, you are currently making a guest submission.
+      <br>
+      Please note that your answers will not be saved. 
+      Additionally, if this problem is part of an active contest, the correctness of your answer will not be revealed.
       <% } %>
       <hr>
       <h2>Correct Answers</h2>
