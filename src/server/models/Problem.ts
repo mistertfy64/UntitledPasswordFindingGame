@@ -1,5 +1,6 @@
 import { Model, Schema, model, Types } from "mongoose";
 import { UserInterface } from "./User";
+import { Contest } from "./Contest";
 
 interface ProblemCorrectAnswerInterface {
   user: Types.ObjectId;
@@ -36,10 +37,14 @@ interface ProblemInterface {
 
 interface ProblemMethods {
   addCorrectAnswer(user: Types.ObjectId, timestamp: Date): Promise<void>;
+  isInActiveContest(): Promise<boolean>;
 }
 
-interface ProblemModel
-  extends Model<ProblemInterface, ProblemModel, ProblemMethods> {
+interface ProblemModel extends Model<
+  ProblemInterface,
+  ProblemModel,
+  ProblemMethods
+> {
   findProblemWithProblemID(
     problemID: string,
     solvedProblem?: boolean
@@ -82,7 +87,7 @@ problemSchema.virtual("submissions", {
   ref: "Submission",
   localField: "_id",
   foreignField: "problem"
-})
+});
 
 problemSchema.static(
   "findProblemWithProblemID",
@@ -138,6 +143,22 @@ problemSchema.method(
     });
   }
 );
+
+problemSchema.method("isInActiveContest", async function isInActiveContest() {
+  const currentTime = Date.now();
+  const activeContests = await Contest.find({
+    $and: [
+      { startDateAndTime: { $lte: currentTime } },
+      { endDateAndTime: { $gte: currentTime } }
+    ]
+  }).lean();
+  for (const activeContest of activeContests) {
+    if (activeContest.problems.some((e) => e.problem.equals(this._id))) {
+      return true;
+    }
+  }
+  return false;
+});
 
 const Problem = model<ProblemInterface, ProblemModel>(
   "Problem",
