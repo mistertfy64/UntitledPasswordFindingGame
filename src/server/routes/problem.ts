@@ -79,7 +79,8 @@ router.get(
       sessionID: request.sessionID,
       bypassed: bypassed,
       showCorrectPassword: solvedProblem,
-      correctPassword: correctPassword
+      correctPassword: correctPassword,
+      problemID: problem.problemID
     });
   }
 );
@@ -160,6 +161,80 @@ router.post(
     // correct answer + passed all checks
     log.info(`[AC] ${username} answered ${answer} to problem ${problemID}.`);
     await handleCorrectAnswer(submission, user, problemID);
+    response.render("pages/correct-answer", {
+      answer: answer,
+      number: problem.problemNumber,
+      problemID: problemID,
+      authentication: request.authentication,
+      csrfToken: request.generatedCSRFToken,
+      sessionID: request.sessionID
+    });
+  }
+);
+
+// TODO: Ignore answer (do not reveal anything) if problem is part of an active contest
+router.post(
+  "/problem/:problemID/guest-submission",
+  async (request: express.Request, response) => {
+    const sent = request.body["password"];
+
+    // Ignore answers that aren't `string`s
+    if (typeof sent !== "string") {
+      response.redirect(`/problem/${request.params.problemID}`);
+      return;
+    }
+
+    // Ignore empty answers or answers with more than 64 characters
+    if (!sent || sent.length > 64) {
+      response.redirect(`/problem/${request.params.problemID}`);
+      return;
+    }
+
+    const answer = sent.trim();
+
+    const problemID = request.params.problemID;
+
+    const problem = await Problem.findOne({
+      problemID: problemID
+    });
+
+    if (!problem) {
+      response.status(404).render("pages/404", {
+        authentication: request.authentication
+      });
+      return;
+    }
+
+    const isInActiveContest = await problem.isInActiveContest();
+    if (isInActiveContest) {
+      log.info(`Ignored guest answer to problem in an active contest.`);
+      response.redirect(`/problem/${request.params.problemID}`);
+      return;
+    }
+
+    if (
+      problem.releaseDateAndTime != null &&
+      problem.releaseDateAndTime > new Date()
+    ) {
+      response.redirect("/problemset");
+      return;
+    }
+
+    if (problem.correctPassword !== answer) {
+      log.info(`[WA] A guest answered ${answer} to problem ${problemID}.`);
+      response.render("pages/wrong-answer", {
+        answer: answer,
+        number: problem.problemNumber,
+        problemID: request.params.problemID,
+        authentication: request.authentication,
+        csrfToken: request.generatedCSRFToken,
+        sessionID: request.sessionID
+      });
+      return;
+    }
+
+    // correct answer + passed all checks
+    log.info(`[AC] A guest answered ${answer} to problem ${problemID}.`);
     response.render("pages/correct-answer", {
       answer: answer,
       number: problem.problemNumber,
