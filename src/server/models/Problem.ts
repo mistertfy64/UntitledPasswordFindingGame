@@ -86,7 +86,8 @@ const problemSchema = new Schema<ProblemInterface>({
     required: true
   },
   difficulty: Number,
-  categories: { type: [String], default: [] }
+  categories: { type: [String], default: [] },
+  partiallyCorrectPasswords: Array<ProblemPartialPasswordInterface>
 });
 
 problemSchema.virtual("submissions", {
