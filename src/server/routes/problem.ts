@@ -246,7 +246,8 @@ router.post(
         problemID: problemID,
         authentication: request.authentication,
         csrfToken: request.generatedCSRFToken,
-        sessionID: request.sessionID
+        sessionID: request.sessionID,
+        message: message,
       });
       return;
     } else if (correctness === "partially correct answer") {
