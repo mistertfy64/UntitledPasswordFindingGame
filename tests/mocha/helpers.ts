@@ -2,7 +2,7 @@ import assert from "node:assert";
 import * as cheerio from "cheerio";
 import request from "supertest";
 import { createWebServer } from "../../src/server";
-import { Problem } from "../../src/server/models/Problem";
+import { Problem, ProblemPartialPasswordInterface } from "../../src/server/models/Problem";
 import { User } from "../../src/server/models/User";
 import { Types } from "mongoose";
 const bcrypt = require("bcrypt");
@@ -31,6 +31,7 @@ type CreateProblemOptions = {
   author?: string | Types.ObjectId;
   difficulty?: number;
   categories?: Array<string>;
+  partiallyCorrectPasswords?: Array<ProblemPartialPasswordInterface>;
 };
 
 async function createTestUser(options: CreateUserOptions = {}) {
@@ -69,7 +70,8 @@ async function createTestProblem(options: CreateProblemOptions = {}) {
     hidden: options.hidden ?? false,
     author,
     difficulty: options.difficulty,
-    categories: options.categories ?? []
+    categories: options.categories ?? [],
+    partiallyCorrectPasswords: options.partiallyCorrectPasswords ?? [],
   });
 
   if (options.releaseDateAndTime !== null) {
