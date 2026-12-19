@@ -286,7 +286,7 @@ describe("/problem", () => {
     const partials = [
       {
         password: "partially-correct-password-1",
-        message: "Getting somewhere!"
+        message: ""
       },
       {
         password: "partially-correct-password-2",
@@ -323,7 +323,7 @@ describe("/problem", () => {
     const partials = [
       {
         password: "partially-correct-password-1",
-        message: "Getting somewhere!"
+        message: ""
       },
       {
         password: "partially-correct-password-2",
