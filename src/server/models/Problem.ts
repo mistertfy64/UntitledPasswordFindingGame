@@ -12,6 +12,11 @@ interface PopulatedProblemCorrectAnswerInterface {
   timestamp: Date;
 }
 
+interface ProblemPartialPasswordInterface {
+  password: string;
+  message: string;
+}
+
 type PopulatedProblemInterface = Omit<
   ProblemInterface,
   "author" | "correctAnswers"
@@ -33,6 +38,7 @@ interface ProblemInterface {
   author: Types.ObjectId;
   difficulty?: number;
   categories?: Array<string>;
+  partiallyCorrectPasswords: Array<ProblemPartialPasswordInterface>;
 }
 
 interface ProblemMethods {
@@ -102,7 +108,8 @@ problemSchema.static(
     } else {
       return await this.findOne({ problemID: problemID })
         .select({
-          "correctPassword": 0
+          "correctPassword": 0,
+          "partiallyCorrectPasswords": 0,
         })
         .populate([
           { path: "author", select: "username" },
