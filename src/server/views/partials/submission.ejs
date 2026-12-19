@@ -12,6 +12,8 @@
   <td><%=submission.timestamp.toISOString()|| "???"%></td>
   <% if (submission.verdict === "correct answer") { %>
   <td><span class="answer--correct">CORRECT ANSWER</span></td>
+  <% } else if (submission.verdict === "partially correct answer"){ %>
+  <td><span class="answer--partially-correct">PARTIALLY CORRECT ANSWER</span></td>
   <% } else if (submission.verdict === "wrong answer"){ %>
   <td><span class="answer--wrong">WRONG ANSWER</span></td>
   <%} else { %>
