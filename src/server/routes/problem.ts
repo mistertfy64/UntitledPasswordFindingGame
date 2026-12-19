@@ -172,7 +172,6 @@ router.post(
   }
 );
 
-// TODO: Ignore answer (do not reveal anything) if problem is part of an active contest
 router.post(
   "/problem/:problemID/guest-submission",
   async (request: express.Request, response) => {
