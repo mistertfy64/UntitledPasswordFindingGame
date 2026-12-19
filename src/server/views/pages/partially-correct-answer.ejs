@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <title>UntitledPasswordFindingGame</title>
+  <%- include("../partials/head.ejs")%>
+  <link rel="stylesheet" type="text/css" href="/assets/css/global.css" />
+</head>
+
+<body>
+  <div id="container">
+    <header>
+      <%- include("../partials/header.ejs") %>
+    </header>
+    <main>
+      <h1>Partially Correct Answer</h1>
+      <div class="verdict-symbol score--partially-correct-answer">△</div>
+      Your answer of "<%= answer %>" to "<%=problemID%>" (Problem #<%= number %>) is partially correct.
+      <% if (message) { %>
+        <br>
+        Additionally, this answer has a canned response to it: "<%= message %>".
+      <% } %>
+      <br>
+      <div class="navigation-button-container">
+        <form action="/problem/<%=problemID%>">
+          <input type="submit" value="Go to Problem">
+        </form>
+        &nbsp;
+        <form action="/problemset">
+          <input type="submit" value="Go to Problemset">
+        </form>
+      </div>
+    </main>
+    <footer>
+      <%- include("../partials/footer.ejs") %>
+    </footer>
+  </div>
+</body>
+
+</html>
