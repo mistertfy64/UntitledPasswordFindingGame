@@ -194,7 +194,7 @@ function formatScores(
         continue;
       }
 
-      // get problem scoring 
+      // get problem scoring
       const maximumPoints = problem.maximumPoints;
       const minimumPoints =
         problem.minimumPoints ?? contest.rules.minimumPointsPerProblem ?? 0;
@@ -215,12 +215,17 @@ function formatScores(
         contest.rules.pointsLostPer.wrongAnswersAmount ??
         0;
 
-      const lostFromTime = Math.round(
-        Math.floor(penalty.timeTaken / interval) * intervalAmount
-      );
-      const lostFromWrongAnswers = Math.round(
-        Math.floor(penalty.wrongAnswers / wrongAnswers) * wrongAnswersAmount
-      );
+      const rawLostFromTime =
+        Math.floor(penalty.timeTaken / interval) * intervalAmount;
+      const rawLostFromWrongAnswers =
+        Math.floor(penalty.wrongAnswers / wrongAnswers) * wrongAnswersAmount;
+
+      const lostFromTime = isNaN(rawLostFromTime)
+        ? 0
+        : Math.round(rawLostFromTime);
+      const lostFromWrongAnswers = isNaN(rawLostFromWrongAnswers)
+        ? 0
+        : Math.round(rawLostFromWrongAnswers);
 
       const score = penalty.solved
         ? Math.max(
