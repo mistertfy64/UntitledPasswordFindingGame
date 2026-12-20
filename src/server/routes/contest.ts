@@ -1,8 +1,11 @@
 import express from "express";
 import mongoSanitize from "express-mongo-sanitize";
-import { Contest, ContestInterface } from "../models/Contest";
-import { Submission, SubmissionInterface } from "../models/Submission";
+
+import { Contest, PopulatedContestInterface } from "../models/Contest";
 import { Problem, ProblemInterface } from "../models/Problem";
+import { PopulatedSubmissionInterface, Submission } from "../models/Submission";
+import { UserInterface } from "../models/User";
+
 const router = express.Router();
 
 type LeaderboardsScore = {
@@ -16,9 +19,10 @@ type TotalScoreInterface = {
   wrongAnswers: number;
   timeTaken: number;
   solved: boolean;
+  partiallyCorrectAnswers: number;
 };
 
-interface ExtendedContestInterface extends ContestInterface {
+interface ExtendedPopulatedContestInterface extends PopulatedContestInterface {
   scores: Array<LeaderboardsScore>;
   contestProblems: Array<ProblemInterface>;
 }
@@ -49,7 +53,9 @@ router.get(
 
     const contest = (await Contest.findOne({
       contestID: sanitizedContestID
-    })) as ExtendedContestInterface;
+    }).populate({
+      path: "problems.problem"
+    })) as unknown as ExtendedPopulatedContestInterface;
 
     if (!contest) {
       response.redirect("/contests");
@@ -59,9 +65,9 @@ router.get(
     if (contest.startDateAndTime <= new Date()) {
       // contest has already started, get data as well
       contest.scores = await getContestScores(contest);
-      const problemIDs = contest.problems.map((e) => e.problemID);
+      const problemIDs = contest.problems.map((entry) => entry.problem._id);
       contest.contestProblems = await Problem.find({
-        problemID: { $in: problemIDs }
+        _id: { $in: problemIDs }
       }).lean();
     }
 
@@ -74,7 +80,7 @@ router.get(
   }
 );
 
-async function getContestScores(contest: ExtendedContestInterface) {
+async function getContestScores(contest: ExtendedPopulatedContestInterface) {
   const submissions = await getContestSubmissions(contest);
   const scores = formatScores(submissions, contest);
   return scores;
@@ -84,11 +90,13 @@ async function getContestScores(contest: ExtendedContestInterface) {
  * Gets all submissions to contest problems within time period.
  * @param contest
  */
-async function getContestSubmissions(contest: ExtendedContestInterface) {
-  const problems = contest.problems.map((e) => e.problemID);
+async function getContestSubmissions(
+  contest: ExtendedPopulatedContestInterface
+) {
+  const problems = contest.problems.map((entry) => entry.problem._id);
   const submissions = await Submission.find({
     $and: [
-      { problemID: { $in: problems } },
+      { problem: { $in: problems } },
       {
         timestamp: {
           $gte: contest.startDateAndTime,
@@ -96,13 +104,19 @@ async function getContestSubmissions(contest: ExtendedContestInterface) {
         }
       }
     ]
-  });
+  }).populate<{ user: UserInterface; problem: ProblemInterface }>([
+    {
+      path: "user",
+      select: "username"
+    },
+    { path: "problem", select: "problemID" }
+  ]);
   return submissions;
 }
 
 function formatScores(
-  submissions: Array<SubmissionInterface>,
-  contest: ExtendedContestInterface
+  submissions: Array<PopulatedSubmissionInterface>,
+  contest: ExtendedPopulatedContestInterface
 ) {
   const scores: { [key: string]: { [key: string]: TotalScoreInterface } } = {};
   const penalties: {
@@ -111,38 +125,53 @@ function formatScores(
         solved: boolean;
         timeTaken: number;
         wrongAnswers: number;
+        // TODO: Why is partially correct considered a penalty? idk
+        partiallyCorrectAnswers: number;
       };
     };
   } = {};
   submissions.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+  // calculate initial penalties
   for (const submission of submissions) {
     // add keys to new users
-    if (!penalties[submission.username]) {
-      penalties[submission.username] = {};
+    if (!penalties[submission.user.username]) {
+      penalties[submission.user.username] = {};
     }
 
-    if (!penalties[submission.username][submission.problemID]) {
-      penalties[submission.username][submission.problemID] = {
+    if (!penalties[submission.user.username][submission.problem.problemID]) {
+      penalties[submission.user.username][submission.problem.problemID] = {
         solved: false,
         wrongAnswers: 0,
-        timeTaken: 0
+        timeTaken: 0,
+        partiallyCorrectAnswers: 0
       };
     }
 
     // skip users who already found solutions
-    if (penalties[submission.username][submission.problemID].solved) {
+    if (
+      penalties[submission.user.username][submission.problem.problemID].solved
+    ) {
       continue;
     }
 
     if (submission.verdict === "correct answer") {
-      penalties[submission.username][submission.problemID].solved = true;
-      penalties[submission.username][submission.problemID].timeTaken =
+      penalties[submission.user.username][submission.problem.problemID].solved =
+        true;
+      penalties[submission.user.username][
+        submission.problem.problemID
+      ].timeTaken =
         submission.timestamp.getTime() - contest.startDateAndTime.getTime();
+    } else if (submission.verdict === "partially correct answer"){
+      penalties[submission.user.username][submission.problem.problemID]
+        .partiallyCorrectAnswers++;
     } else if (submission.verdict === "wrong answer") {
-      penalties[submission.username][submission.problemID].wrongAnswers++;
+      penalties[submission.user.username][submission.problem.problemID]
+        .wrongAnswers++;
     }
   }
 
+  // calculate final scores
   for (const username of Object.keys(penalties)) {
     // add keys again
     if (!scores[username]) {
@@ -150,52 +179,76 @@ function formatScores(
     }
 
     for (const problem of contest.problems) {
-      if (!scores[username][problem.problemID]) {
-        scores[username][problem.problemID] = {
+      if (!scores[username][problem.problem.problemID]) {
+        scores[username][problem.problem.problemID] = {
           solved: false,
           wrongAnswers: 0,
           timeTaken: 0,
-          score: 0
+          score: 0,
+          partiallyCorrectAnswers: 0,
         };
       }
 
-      const penalty = penalties[username][problem.problemID];
+      const penalty = penalties[username][problem.problem.problemID];
 
       // in case user hasn't attempted problem, assume everything is 0.
       if (!penalty) {
-        scores[username][problem.problemID] = {
+        scores[username][problem.problem.problemID] = {
           score: 0,
           wrongAnswers: 0,
           timeTaken: 0,
-          solved: false
+          solved: false,
+          partiallyCorrectAnswers: 0,
         };
         continue;
       }
 
-      const lostFromTime = Math.round(
-        Math.floor(
-          penalty.timeTaken / (contest.rules.pointsLostPer.interval || Infinity)
-        ) * contest.rules.pointsLostPer.intervalAmount
-      );
-      const lostFromWrongAnswers = Math.round(
-        Math.floor(
-          penalty.wrongAnswers /
-            (contest.rules.pointsLostPer.wrongAnswers || Infinity)
-        ) * contest.rules.pointsLostPer.wrongAnswersAmount
-      );
+      // get problem scoring
+      const maximumPoints = problem.maximumPoints;
+      const minimumPoints =
+        problem.minimumPoints ?? contest.rules.minimumPointsPerProblem ?? 0;
+      const interval =
+        problem.pointsLostPer.interval ??
+        contest.rules.pointsLostPer.interval ??
+        Infinity;
+      const intervalAmount =
+        problem.pointsLostPer.intervalAmount ??
+        contest.rules.pointsLostPer.intervalAmount ??
+        0;
+      const wrongAnswers =
+        problem.pointsLostPer.wrongAnswers ??
+        contest.rules.pointsLostPer.wrongAnswers ??
+        Infinity;
+      const wrongAnswersAmount =
+        problem.pointsLostPer.wrongAnswersAmount ??
+        contest.rules.pointsLostPer.wrongAnswersAmount ??
+        0;
+
+      const rawLostFromTime =
+        Math.floor(penalty.timeTaken / interval) * intervalAmount;
+      const rawLostFromWrongAnswers =
+        Math.floor(penalty.wrongAnswers / wrongAnswers) * wrongAnswersAmount;
+
+      const lostFromTime = isNaN(rawLostFromTime)
+        ? 0
+        : Math.round(rawLostFromTime);
+      const lostFromWrongAnswers = isNaN(rawLostFromWrongAnswers)
+        ? 0
+        : Math.round(rawLostFromWrongAnswers);
 
       const score = penalty.solved
         ? Math.max(
-            contest.rules.minimumPointsPerProblem,
-            problem.maximumPoints - lostFromTime - lostFromWrongAnswers
+            minimumPoints,
+            maximumPoints - lostFromTime - lostFromWrongAnswers
           )
         : 0;
 
-      scores[username][problem.problemID] = {
+      scores[username][problem.problem.problemID] = {
         score: score,
         wrongAnswers: penalty.wrongAnswers,
         timeTaken: penalty.timeTaken,
-        solved: penalty.solved
+        solved: penalty.solved,
+        partiallyCorrectAnswers: penalty.partiallyCorrectAnswers
       };
     }
   }

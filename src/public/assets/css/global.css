@@ -152,6 +152,10 @@ td {
   font-weight: bold;
 }
 
+.score--partially-correct-answer {
+  color: #ffaa00;
+}
+
 .score--total {
   font-weight: bold;
 }
@@ -195,6 +199,10 @@ p {
 
 .answer--ignored {
   color: #7f7f7f;
+}
+
+.answer--partially-correct {
+  color: #ffaa00;
 }
 
 #submissions-table {

@@ -14,7 +14,7 @@ import { doubleCsrf } from "csrf-csrf";
 import { rateLimit } from "express-rate-limit";
 import { UserCorrectAnswerInterface } from "./server/models/User";
 import helmet from "helmet";
-const favicon = require("serve-favicon");
+import { Types } from "mongoose";
 const session = require("cookie-session");
 const mongoSanitize = require("express-mongo-sanitize");
 
@@ -23,11 +23,12 @@ declare global {
     interface Request {
       authentication: {
         ok: boolean;
-        username: string;
+        username: string | null;
         isAdministrator: boolean;
         statistics: {
           correctAnswers: Array<UserCorrectAnswerInterface>;
         };
+        _id: Types.ObjectId | null;
       };
       session: string;
       generatedCSRFToken: string;
@@ -130,6 +131,7 @@ function createWebServer() {
 
   const app = express();
   const cookieParser = require("cookie-parser");
+
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -169,7 +171,6 @@ function createWebServer() {
   app.use(limiter);
   app.use(mongoSanitize());
   app.use(errorHandling);
-  app.use(favicon(path.join(__dirname, "public", "assets", "favicon.png")));
 
   const directories = ["administrator-dashboard"];
 
@@ -215,6 +216,9 @@ function initialize() {
 
   const app = createWebServer();
   app.listen(process.env.PORT, () => {
+    mongoose.connection.on("connected", () => {
+      log.info(`Connected to MongoDB database.`)
+    });
     mongoose.connect(process.env.DATABASE_URI as string);
     log.info(`App listening at http://localhost:${process.env.PORT}`);
   });

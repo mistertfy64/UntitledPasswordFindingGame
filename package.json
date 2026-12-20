@@ -6,8 +6,8 @@
   "private": true,
   "scripts": {
     "compile": "tsc",
-    "copyStaticFiles": "copyfiles --up 1 \"src/**/*\" -e \"**/*.ts\" dist",
-    "start": "npm run compile && npm run copyStaticFiles && node ./dist/index.js",
+    "copy-static-files": "copyfiles --up 1 \"src/**/*\" -e \"**/*.ts\" dist",
+    "start": "npm run compile && npm run copy-static-files && node ./dist/index.js",
     "test-mocha": "mocha --require 'tests/mocha/fixtures.ts' 'tests/mocha/**/*.spec.*'",
     "test-mocha-with-coverage": "nyc mocha --require 'tests/mocha/fixtures.ts' 'tests/mocha/**/*.spec.*'"
   },

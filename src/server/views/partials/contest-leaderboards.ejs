@@ -14,7 +14,7 @@
       <th>Username</th>
       <th>Σ</th>
       <% for (const problem of contestData.problems) { %>
-      <th><%=problem.problemID%></th>
+      <th><%=problem.problem.problemID%></th>
       <% } %>
     </tr>
     <% for (let order = 0; order < contestData.scores.length; order++){ %>
@@ -23,18 +23,33 @@
       <td><%=contestData.scores[order].username%></td>
       <td class="cell--text"><span class="score--total"><%=contestData.scores[order].totalScore%></span></td>
       <% for (const problem of contestData.problems) { %>
-      <% if (contestData.scores[order].detailed[problem.problemID].solved) { %>
+      <% if (contestData.scores[order].detailed[problem.problem.problemID].solved) { %>
       <td class="cell--text">
-        <span title="Solved after <%=contestData.scores[order].detailed[problem.problemID].timeTaken%> milliseconds and <%=contestData.scores[order].detailed[problem.problemID].wrongAnswers%> wrong answer(s)." class="score--correct-answer">
-          <%=contestData.scores[order].detailed[problem.problemID].score%>
+        <span title="Solved after <%=contestData.scores[order].detailed[problem.problem.problemID].timeTaken%> milliseconds and <%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s)." class="score--correct-answer">
+          <%=contestData.scores[order].detailed[problem.problem.problemID].score%>
         </span>
       </td>
-      <% }else if (contestData.scores[order].detailed[problem.problemID].wrongAnswers > 0) {%>
-      <td class="cell--text"><span title="<%=contestData.scores[order].detailed[problem.problemID].wrongAnswers%> wrong answer(s) so far." class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problemID].wrongAnswers%></span></td>
+      <% }else if (contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers > 0) {%>
+          <% if (contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers === 0) {%>
+            <td class="cell--text">
+              <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%> partially correct answer(s) so far." class="score--partially-correct-answer">*<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%></span>
+            </td>
+          <% } else { %>
+            <td class="cell--text">
+              <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%> partially correct answer(s) and <%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s) so far."" >
+                <span class="score--partially-correct-answer">*<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%></span>
+                <span class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%></span>
+              </span>
+            </td>
+          <% } %>
+      <% }else if (contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers > 0) {%>
+        <td class="cell--text">
+          <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s) so far." class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%></span>
+        </td>
       <%}else{%>
-      <td class="cell--text"><span title="Did not attempt yet."></span></td>
+          <td class="cell--text"><span title="Did not attempt yet."></span></td>
       <%}%>
-        <% } %>
+      <% } %>
     </tr>
     <% } %>
   </table>
