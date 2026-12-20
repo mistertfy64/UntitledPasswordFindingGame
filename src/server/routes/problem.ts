@@ -261,8 +261,8 @@ router.post(
         problemID: request.params.problemID,
         authentication: request.authentication,
         csrfToken: request.generatedCSRFToken,
-        sessionID: request.sessionID
-        message: message,
+        sessionID: request.sessionID,
+        message: message
       });
       return;
     } else {
