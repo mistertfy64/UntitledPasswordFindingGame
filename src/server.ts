@@ -15,7 +15,6 @@ import { rateLimit } from "express-rate-limit";
 import { UserCorrectAnswerInterface } from "./server/models/User";
 import helmet from "helmet";
 import { Types } from "mongoose";
-const favicon = require("serve-favicon");
 const session = require("cookie-session");
 const mongoSanitize = require("express-mongo-sanitize");
 
