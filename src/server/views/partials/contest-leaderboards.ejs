@@ -29,12 +29,27 @@
           <%=contestData.scores[order].detailed[problem.problem.problemID].score%>
         </span>
       </td>
+      <% }else if (contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers > 0) {%>
+          <% if (contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers === 0) {%>
+            <td class="cell--text">
+              <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%> partially correct answer(s) so far." class="score--partially-correct-answer">*<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%></span>
+            </td>
+          <% } else { %>
+            <td class="cell--text">
+              <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%> partially correct answer(s) and <%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s) so far."" >
+                <span class="score--partially-correct-answer">*<%=contestData.scores[order].detailed[problem.problem.problemID].partiallyCorrectAnswers%></span>
+                <span class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%></span>
+              </span>
+            </td>
+          <% } %>
       <% }else if (contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers > 0) {%>
-      <td class="cell--text"><span title="<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s) so far." class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%></span></td>
+        <td class="cell--text">
+          <span title="<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%> wrong answer(s) so far." class="score--wrong-answer">-<%=contestData.scores[order].detailed[problem.problem.problemID].wrongAnswers%></span>
+        </td>
       <%}else{%>
-      <td class="cell--text"><span title="Did not attempt yet."></span></td>
+          <td class="cell--text"><span title="Did not attempt yet."></span></td>
       <%}%>
-        <% } %>
+      <% } %>
     </tr>
     <% } %>
   </table>

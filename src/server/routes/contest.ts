@@ -19,6 +19,7 @@ type TotalScoreInterface = {
   wrongAnswers: number;
   timeTaken: number;
   solved: boolean;
+  partiallyCorrectAnswers: number;
 };
 
 interface ExtendedPopulatedContestInterface extends PopulatedContestInterface {
@@ -124,6 +125,8 @@ function formatScores(
         solved: boolean;
         timeTaken: number;
         wrongAnswers: number;
+        // TODO: Why is partially correct considered a penalty? idk
+        partiallyCorrectAnswers: number;
       };
     };
   } = {};
@@ -140,7 +143,8 @@ function formatScores(
       penalties[submission.user.username][submission.problem.problemID] = {
         solved: false,
         wrongAnswers: 0,
-        timeTaken: 0
+        timeTaken: 0,
+        partiallyCorrectAnswers: 0
       };
     }
 
@@ -158,6 +162,9 @@ function formatScores(
         submission.problem.problemID
       ].timeTaken =
         submission.timestamp.getTime() - contest.startDateAndTime.getTime();
+    } else if (submission.verdict === "partially correct answer"){
+      penalties[submission.user.username][submission.problem.problemID]
+        .partiallyCorrectAnswers++;
     } else if (submission.verdict === "wrong answer") {
       penalties[submission.user.username][submission.problem.problemID]
         .wrongAnswers++;
@@ -177,7 +184,8 @@ function formatScores(
           solved: false,
           wrongAnswers: 0,
           timeTaken: 0,
-          score: 0
+          score: 0,
+          partiallyCorrectAnswers: 0,
         };
       }
 
@@ -189,7 +197,8 @@ function formatScores(
           score: 0,
           wrongAnswers: 0,
           timeTaken: 0,
-          solved: false
+          solved: false,
+          partiallyCorrectAnswers: 0,
         };
         continue;
       }
@@ -238,7 +247,8 @@ function formatScores(
         score: score,
         wrongAnswers: penalty.wrongAnswers,
         timeTaken: penalty.timeTaken,
-        solved: penalty.solved
+        solved: penalty.solved,
+        partiallyCorrectAnswers: penalty.partiallyCorrectAnswers
       };
     }
   }
