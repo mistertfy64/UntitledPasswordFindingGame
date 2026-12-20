@@ -303,7 +303,7 @@ async function handleWrongAnswer(
   // add submission
   submission.verdict = "wrong answer";
   try {
-    submission.save();
+    await submission.save();
   } catch (error: unknown) {
     log.error("Unable to save submission.");
     if (error instanceof Error) {
@@ -321,7 +321,7 @@ async function handlePartiallyCorrectAnswer(
   // add submission
   submission.verdict = "partially correct answer";
   try {
-    submission.save();
+    await submission.save();
   } catch (error: unknown) {
     log.error("Unable to save submission.");
     if (error instanceof Error) {
@@ -369,7 +369,7 @@ async function handleCorrectAnswer(
   }
 
   try {
-    submission.save();
+    await submission.save();
   } catch (error: unknown) {
     log.error("Unable to save submission.");
     if (error instanceof Error) {
