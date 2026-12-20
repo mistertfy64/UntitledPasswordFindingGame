@@ -180,5 +180,6 @@ export {
   ProblemModel,
   ProblemCorrectAnswerInterface,
   PopulatedProblemCorrectAnswerInterface,
-  PopulatedProblemInterface
+  PopulatedProblemInterface,
+  ProblemPartialPasswordInterface
 };
