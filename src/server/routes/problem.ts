@@ -247,7 +247,6 @@ router.post(
         authentication: request.authentication,
         csrfToken: request.generatedCSRFToken,
         sessionID: request.sessionID,
-        message: message,
       });
       return;
     } else if (correctness === "partially correct answer") {
@@ -263,6 +262,7 @@ router.post(
         authentication: request.authentication,
         csrfToken: request.generatedCSRFToken,
         sessionID: request.sessionID
+        message: message,
       });
       return;
     } else {
