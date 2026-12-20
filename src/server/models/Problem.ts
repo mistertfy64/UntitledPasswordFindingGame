@@ -121,7 +121,7 @@ problemSchema.static(
   }
 );
 
-problemSchema.static("getVisibleProblems", async function (problemID: string) {
+problemSchema.static("getVisibleProblems", async function () {
   const currentTime = Date.now();
   return await this.find({
     $and: [
