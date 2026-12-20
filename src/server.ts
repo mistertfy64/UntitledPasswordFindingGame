@@ -216,6 +216,9 @@ function initialize() {
 
   const app = createWebServer();
   app.listen(process.env.PORT, () => {
+    mongoose.connection.on("connected", () => {
+      log.info(`Connected to MongoDB database.`)
+    });
     mongoose.connect(process.env.DATABASE_URI as string);
     log.info(`App listening at http://localhost:${process.env.PORT}`);
   });
