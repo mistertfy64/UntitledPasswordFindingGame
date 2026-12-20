@@ -1,13 +1,13 @@
 {
   "name": "untitled-password-finding-game",
-  "version": "0.1.0-alpha.20",
+  "version": "0.1.0-beta-rc.1",
   "description": "fun password finding game",
   "main": "index.js",
   "private": true,
   "scripts": {
     "compile": "tsc",
-    "copyStaticFiles": "copyfiles --up 1 \"src/**/*\" -e \"**/*.ts\" dist",
-    "start": "npm run compile && npm run copyStaticFiles && node ./dist/index.js",
+    "copy-static-files": "copyfiles --up 1 \"src/**/*\" -e \"**/*.ts\" dist",
+    "start": "npm run compile && npm run copy-static-files && node ./dist/index.js",
     "test-mocha": "mocha --require 'tests/mocha/fixtures.ts' 'tests/mocha/**/*.spec.*'",
     "test-mocha-with-coverage": "nyc mocha --require 'tests/mocha/fixtures.ts' 'tests/mocha/**/*.spec.*'"
   },

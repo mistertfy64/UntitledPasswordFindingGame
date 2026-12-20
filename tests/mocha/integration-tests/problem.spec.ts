@@ -66,13 +66,12 @@ describe("/problem", () => {
 
   it("reveals the password to the user who solved the problem", async () => {
     const solvedAt = new Date();
-    await createTestUser({
-      correctAnswers: [{ problemID: "test-problem", timestamp: solvedAt }]
-    });
-    await createTestProblem({
+    const user = await createTestUser();
+    const problem = await createTestProblem({
       correctPassword: "revealed-password",
       correctAnswers: [{ username: "test_user", timestamp: solvedAt }]
     });
+    await user.addCorrectAnswer(problem._id, solvedAt);
     const agent = request.agent(createWebServer());
     await logIn(agent);
 
@@ -182,6 +181,8 @@ describe("/problem", () => {
     const problem = await Problem.findOne({ problemID: "test-problem" }).lean();
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].verdict, "wrong answer");
+    assert.equal(submissions[0].user.toString(), user?._id.toString());
+    assert.equal(submissions[0].problem.toString(), problem?._id.toString());
     assert.equal(user?.correctAnswers.length, 0);
     assert.equal(problem?.correctAnswers.length, 0);
   });
@@ -208,9 +209,18 @@ describe("/problem", () => {
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].verdict, "correct answer");
     assert.equal(user?.correctAnswers.length, 1);
-    assert.equal(user?.correctAnswers[0].problemID, "test-problem");
+    assert.ok(
+      user?.correctAnswers[0].problem instanceof mongoose.Types.ObjectId
+    );
+    assert.equal(
+      user?.correctAnswers[0].problem.toString(),
+      problem?._id.toString()
+    );
     assert.equal(problem?.correctAnswers.length, 1);
-    assert.equal(problem?.correctAnswers[0].username, "test_user");
+    assert.equal(
+      problem?.correctAnswers[0].user.toString(),
+      user?._id.toString()
+    );
   });
 
   it("does not duplicate solve records for a repeated correct answer", async () => {
@@ -270,5 +280,78 @@ describe("/problem", () => {
       .expect(403);
 
     assert.equal(await Submission.countDocuments(), 0);
+  });
+
+  it("records a partially correct submission and sends the correct message for a specific answer", async () => {
+    const partials = [
+      {
+        password: "partially-correct-password-1",
+        message: ""
+      },
+      {
+        password: "partially-correct-password-2",
+        message: "Getting there!"
+      },
+      {
+        password: "partially-correct-password-3",
+        message: "Almost there!"
+      }
+    ];
+
+    await createTestUser();
+    await createTestProblem({ partiallyCorrectPasswords: partials });
+    const agent = request.agent(createWebServer());
+    await logIn(agent);
+    const page = await agent.get("/problem/test-problem").expect(200);
+
+    const response = await agent
+      .post("/problem/test-problem")
+      .send({
+        password: "partially-correct-password-1",
+        "x-csrf-token": extractCsrfToken(page.text)
+      })
+      .expect(200);
+
+    assert.match(response.text, /Partially Correct Answer/);
+    const submissions = await Submission.find({}).lean();
+    assert.equal(submissions.length, 1);
+    assert.equal(submissions[0].verdict, "partially correct answer");
+  });
+
+  it("records another partially correct submission and sends the correct message for a another answer", async () => {
+    const partials = [
+      {
+        password: "partially-correct-password-1",
+        message: ""
+      },
+      {
+        password: "partially-correct-password-2",
+        message: "Getting there!"
+      },
+      {
+        password: "partially-correct-password-3",
+        message: "Almost there!"
+      }
+    ];
+
+    await createTestUser();
+    await createTestProblem({ partiallyCorrectPasswords: partials });
+    const agent = request.agent(createWebServer());
+    await logIn(agent);
+    const page = await agent.get("/problem/test-problem").expect(200);
+
+    const response = await agent
+      .post("/problem/test-problem")
+      .send({
+        password: "partially-correct-password-3",
+        "x-csrf-token": extractCsrfToken(page.text)
+      })
+      .expect(200);
+
+    assert.match(response.text, /Partially Correct Answer/);
+    assert.match(response.text, /Almost there!/);
+    const submissions = await Submission.find({}).lean();
+    assert.equal(submissions.length, 1);
+    assert.equal(submissions[0].verdict, "partially correct answer");
   });
 });

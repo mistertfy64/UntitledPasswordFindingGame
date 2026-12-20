@@ -16,7 +16,9 @@ router.get("/login", async (request: express.Request, response) => {
       csrfToken: request.generatedCSRFToken,
       sessionID: request.sessionID
     });
+    return;
   }
+  response.redirect("/");
 });
 
 router.post("/login", async (request: express.Request, response) => {
