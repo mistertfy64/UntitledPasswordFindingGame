@@ -1,12 +1,8 @@
 import express from "express";
+import DOMPurify from "isomorphic-dompurify";
 import { log } from "../../utilities/log";
 import { Announcement } from "../../models/Announcement";
-import { JSDOM } from "jsdom";
-import { Schema } from "mongoose";
-import DOMPurify from "dompurify";
 
-const window = new JSDOM("").window;
-const purify = DOMPurify(window);
 const router = express.Router();
 
 function authorized(request: express.Request) {
@@ -108,7 +104,7 @@ async function addAnnouncement(request: express.Request) {
   try {
     const announcement = new Announcement();
     const body = request.body;
-    announcement.title = purify.sanitize(body["announcement-title"]);
+    announcement.title = DOMPurify.sanitize(body["announcement-title"]);
     announcement.body = body["announcement-body"];
     announcement.creationDateAndTime = new Date();
 
