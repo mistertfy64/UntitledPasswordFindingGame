@@ -4,11 +4,7 @@ import { Problem } from "../../models/Problem";
 import { User } from "../../models/User";
 const router = express.Router();
 import ExpressMongoSanitize from "express-mongo-sanitize";
-import { JSDOM } from "jsdom";
-import DOMPurify from "dompurify";
-
-const window = new JSDOM("").window;
-const purify = DOMPurify(window);
+import DOMPurify from "isomorphic-dompurify";
 
 const INTEGER_REGEX = /^[0-9]+$/;
 
@@ -235,9 +231,9 @@ async function editProblem(request: express.Request) {
   }
 
   const body = request.body;
-  problem.problemName = purify.sanitize(body["problem-name"]);
+  problem.problemName = DOMPurify.sanitize(body["problem-name"]);
   problem.problemStatement = body["problem-statement"];
-  problem.correctPassword = purify.sanitize(body["correct-password"]);
+  problem.correctPassword = DOMPurify.sanitize(body["correct-password"]);
   if (INTEGER_REGEX.test(body["problem-difficulty"])) {
     problem.difficulty = parseInt(body["problem-difficulty"]);
   }
