@@ -1,3 +1,5 @@
-<h1><%= announcement.title %></h1>
-<h3>Created by <%= announcement.author?.username ?? "(unknown)" %> at <%= announcement.creationDateAndTime.toISOString() %></h3>
-<%- announcement.sanitizedBody %>
+<div class="announcement">
+  <h1><%= announcement.title %></h1>
+  <h3>Created by <%= announcement.author?.username ?? "(unknown)" %> at <%= announcement.creationDateAndTime.toISOString() %></h3>
+  <%- announcement.sanitizedBody %>
+</div>
