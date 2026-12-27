@@ -264,3 +264,7 @@ p {
   width: 100%;
   user-select: none;
 }
+
+.announcement {
+  word-wrap: break-word;
+}
