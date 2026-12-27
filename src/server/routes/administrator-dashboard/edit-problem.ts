@@ -249,6 +249,14 @@ async function editProblem(request: express.Request) {
     body["problem-hidden"] === "on" || body["problem-hidden"] === true;
   const authorUsername =
     body["problem-author"] || request.authentication.username;
+
+  if (typeof authorUsername !== "string"){
+    return {
+      ok: false,
+      reason: `Invalid username type.`
+    }
+  }
+
   const author = await User.findOne({ username: authorUsername }).select("_id");
   if (!author) {
     return {
